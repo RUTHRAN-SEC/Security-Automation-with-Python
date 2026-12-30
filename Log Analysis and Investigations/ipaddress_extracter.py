@@ -32,4 +32,4 @@ def extract_ip_addresses(log_file): # creating a function to extract IP Addresse
         print(f' IP: {ip:<16} | Count: {count}') # prints the ip in left and its count in left
 
 if __name__ == "__main__": # make sure the code below only runs when you execute this script directly 
-    extract_ip_addresses(r'C:\Users\heyru\Downloads\Python for SOC Analyst\Log Analysis and investigation\IP Address Extractor\auth_log.txt') # Runs our functions using a file path 
+    extract_ip_addresses(r'path/to/the/file') # Runs our functions using a file path 
