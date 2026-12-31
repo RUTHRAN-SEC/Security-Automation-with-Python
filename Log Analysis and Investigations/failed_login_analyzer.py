@@ -41,4 +41,4 @@ def failed_login_analyzer(log_file): # Function for analysing the failed logins
 
 
 if __name__ == "__main__": # Makes sure the code below only runs when you execute this script directly
-    failed_login_analyzer(r'C:\Users\heyru\Downloads\Python for SOC Analyst\Log Analysis and investigation\IP Address Extractor\auth_log.txt') # Runs our function using a file path
+    failed_login_analyzer(r'path/to/file') # Runs our function using a file path
