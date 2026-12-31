@@ -1,35 +1,41 @@
+
 import re # Brings the regular expression 
-import ipaddress # Brings in the tools to check the ip address are real
+import ipaddress # Brings in the tools to check the IP addresses are real
 from collections import Counter # Brings the shortcut tools to count the items in a list
 
-def extract_ip_addresses(log_file): # creating a function to extract IP Addresses 
+def extract_ip_addresses(log_file): # Creating a function to extract IP Addresses 
     
-    '''Extarcts and counts the vaild IP adress form the log file'''
-    ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b') # Search for the patterns for extracting IP address
-    found_ips = [] # Empty list for storing the vaild IP address
+    '''Extracts and counts the valid IP addresses from the log file'''
+    ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b') # Searches for the patterns for extracting IP addresses
+    found_ips = [] # Empty list for storing the valid IP addresses
 
     try: # Created for missing file error
-        with open(log_file , 'r' , encoding='utf-8') as file: # Opens the file in read mode and closes it automatically when done
-             for line in file: # Loops thourgh the file one line at a time
-                 ip_address = ip_pattern.findall(line) # Finds every string on this line that matches our IP patterns
-                 for ip in ip_address: # loops through each potential IP is vaild 
-                     try: # Created for finding only vaild ip address
-                         ipaddress.IPv4Address(ip) # Checks if the IP is real
-                         found_ips.append(ip) # Adds the vaild ip addresses to the found_ips empty list
-                     except ipaddress.AddressValueError: # Runs if the ip address is invaild
-                         continue # skips the invaild ip and moves to next candidate
-    except FileNotFoundError: # Runs if the file is missing or invaild file path is given
-        print(f'[ERROR] File not Found: {log_file}') # Error message if the file path is invaild or missing
-        return # stops the function early
+        with open(log_file, 'r', encoding='utf-8') as file: # Opens the file in read mode and closes it automatically when done
+             for line in file: # Loops through the file one line at a time
+                 ip_addresses = ip_pattern.findall(line) # Finds every string on this line that matches our IP patterns
+                 for ip in ip_addresses: # Loops through each potential IP to check if it is valid
+                     try: # Created for finding only valid IP addresses
+                         ipaddress.IPv4Address(ip) # Checks if the IP is valid
+                         found_ips.append(ip) # Adds the valid IP addresses to the found_ips empty list
+                     except ipaddress.AddressValueError: # Runs if the IP address is invalid
+                         continue # Skips the invalid IP and moves to next candidate
 
-    ip_counts = Counter(found_ips) # counts how many times the unique IP appears in the list
+    except FileNotFoundError: # Runs if the file is missing or invalid file path is given
+        print(f'[ERROR] File not Found: {log_file}') # Error message if the file path is invalid or missing
+        return # Stops the function early
 
-    print('===== IPv4 Extraction Report =====') # title of the report
-    print(f'Total vaild IPs found: {len(found_ips)}') # tells total number of ip addresses including the deplicates  
-    print(f'Unique IPs found     : {len(ip_counts)}\n') # tells the unique ip addresses
+    ip_counts = Counter(found_ips) # Counts how many times each unique IP appears in the list
 
-    for ip, count in ip_counts.most_common(): # loops through each ip and its count, sorted form high to low
-        print(f' IP: {ip:<16} | Count: {count}') # prints the ip in left and its count in left
+    print('===== IPv4 Extraction Report =====') # Title of the report
+    print(f'Total valid IPs found: {len(found_ips)}') # Tells total number of IP addresses including duplicates
+    print(f'Unique IPs found     : {len(ip_counts)}\n') # Tells the number of unique IP addresses
 
-if __name__ == "__main__": # make sure the code below only runs when you execute this script directly 
-    extract_ip_addresses(r'path/to/the/file') # Runs our functions using a file path 
+    print('===== Top 5 IP Addresses =====') # Displays the most frequently occurring IP addresses
+
+    sorted_ips = sorted(ip_counts.items(), key=lambda item: (-item[1], item[0])) # Sorts by highest count first, then IP address alphabetically
+
+    for ip, count in sorted_ips[:5]: # Loops through the top 5 IP addresses
+        print(f' IP: {ip:<16} | Count: {count}') # Prints the IP on the left and its count on the right
+
+if __name__ == "__main__": # Makes sure the code below only runs when you execute this script directly
+    extract_ip_addresses(r'path/to/file') # Runs our function using a file path
