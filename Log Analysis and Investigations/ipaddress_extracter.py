@@ -1,41 +1,54 @@
+# Imports Python's built-in 're' (Regular Expressions) module to search for text patterns (like IP addresses).
+import re
 
-import re # Brings the regular expression 
-import ipaddress # Brings in the tools to check the IP addresses are real
-from collections import Counter # Brings the shortcut tools to count the items in a list
+# Imports Python's built-in 'ipaddress' module to double-check that matched strings are real, valid IP addresses.
+import ipaddress
 
-def extract_ip_addresses(log_file): # Creating a function to extract IP Addresses 
-    
-    '''Extracts and counts the valid IP addresses from the log file'''
-    ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b') # Searches for the patterns for extracting IP addresses
-    found_ips = [] # Empty list for storing the valid IP addresses
+# Imports 'Counter' from the 'collections' module to easily count how many times each IP appears in a list.
+from collections import Counter
 
-    try: # Created for missing file error
-        with open(log_file, 'r', encoding='utf-8') as file: # Opens the file in read mode and closes it automatically when done
-             for line in file: # Loops through the file one line at a time
-                 ip_addresses = ip_pattern.findall(line) # Finds every string on this line that matches our IP patterns
-                 for ip in ip_addresses: # Loops through each potential IP to check if it is valid
-                     try: # Created for finding only valid IP addresses
-                         ipaddress.IPv4Address(ip) # Checks if the IP is valid
-                         found_ips.append(ip) # Adds the valid IP addresses to the found_ips empty list
-                     except ipaddress.AddressValueError: # Runs if the IP address is invalid
-                         continue # Skips the invalid IP and moves to next candidate
 
-    except FileNotFoundError: # Runs if the file is missing or invalid file path is given
-        print(f'[ERROR] File not Found: {log_file}') # Error message if the file path is invalid or missing
-        return # Stops the function early
+# Defines a function named 'ip_extract' that takes one input parameter: the path to the log file ('log_file').
+def ip_extract(log_file):
+    # Opens the log file in read mode ('r') using UTF-8 text encoding; 'with' automatically closes the file when done.
+    with open(log_file, 'r', encoding='utf-8') as f:
+        # Reads the entire contents of the file into a single string variable named 'file'.
+        file = f.read()
 
-    ip_counts = Counter(found_ips) # Counts how many times each unique IP appears in the list
+    # Uses regex to find all substrings matching an IPv4 pattern (four numbers from 0–255 separated by dots) and saves them in a list.
+    # Breakdown of the regex:
+    #   \b                      -> Word boundary (stops it from matching inside longer numbers like 1234.1.1.1)
+    #   (?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]) -> Matches a single octet from 0 to 255
+    #   \.                      -> Matches a literal dot '.'
+    #   (?: ... \.){3}          -> Repeats "octet + dot" exactly 3 times (e.g., "192.168.1.")
+    #   (?: ... )               -> Matches the 4th and final octet (e.g., "1")
+    #   \b                      -> Ending word boundary
+    #   r'...'                  -> Raw string so Python doesn't treat backslashes (\b, \.) as escape characters.
+    candidates = re.findall(r'\b(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\b', file)
 
-    print('===== IPv4 Extraction Report =====') # Title of the report
-    print(f'Total valid IPs found: {len(found_ips)}') # Tells total number of IP addresses including duplicates
-    print(f'Unique IPs found     : {len(ip_counts)}\n') # Tells the number of unique IP addresses
+    # Creates an empty list to store only the IP addresses that pass validation. (Note: 'vaild_ips' is a small typo for 'valid_ips'.)
+    vaild_ips = []
 
-    print('===== Top 5 IP Addresses =====') # Displays the most frequently occurring IP addresses
+    # Loops through every potential IP string found by the regex, one by one.
+    for ip in candidates:
+        # Starts a 'try' block to safely test the IP without crashing the script if an invalid one slips through.
+        try:
+            # Tries to convert the string into an IPv4Address object; raises a ValueError if it isn't a valid IPv4 address.
+            ipaddress.IPv4Address(ip)
+            # If no error occurred above, adds the confirmed valid IP string to the 'vaild_ips' list.
+            vaild_ips.append(ip)
+        # Catches the ValueError exception if 'ip' fails validation.
+        except ValueError:
+            # Does nothing and simply skips the invalid IP, moving on to the next one in the loop.
+            pass
 
-    sorted_ips = sorted(ip_counts.items(), key=lambda item: (-item[1], item[0])) # Sorts by highest count first, then IP address alphabetically
+    # Counter(vaild_ips) counts occurrences of each IP; .most_common() sorts them from highest count to lowest.
+    # The loop unpacks each (IP, count) pair into the variables 'ip' and 'count'.
+    for ip, count in Counter(vaild_ips).most_common():
+        # Prints the IP left-aligned in a 16-character wide column (:<16), followed by two spaces and its count.
+        print(f"{ip:<16}  Count:{count}")
 
-    for ip, count in sorted_ips[:5]: # Loops through the top 5 IP addresses
-        print(f' IP: {ip:<16} | Count: {count}') # Prints the IP on the left and its count on the right
 
-if __name__ == "__main__": # Makes sure the code below only runs when you execute this script directly
-    extract_ip_addresses(r'path/to/file') # Runs our function using a file path
+# Calls the 'ip_extract' function with the file path to your auth log.
+# The leading 'r' makes it a raw string so Windows backslashes (\) aren't treated as escape characters.
+ip_extract(r'path/to/file')
